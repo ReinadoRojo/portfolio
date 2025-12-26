@@ -1,4 +1,7 @@
 ---
+import Container from '../components/stickers/Container.astro'
+import System from '../components/stickers/System.astro'
+import Toolbar from '../components/stickers/Toolbar.astro'
 import '../styles/global.css'
 ---
 
@@ -11,7 +14,12 @@ import '../styles/global.css'
 		<title>Ezequiel C. - Portfolio</title>
 	</head>
 	<body>
+		<Container />
+		
 		<slot />
+
+		<Toolbar />
+		<System />
 	</body>
 </html>
 

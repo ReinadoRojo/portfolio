@@ -1,0 +1,142 @@
+---
+import { stickers } from "./data";
+---
+
+<!-- Store data on frontend to allow script retrive it -->
+<div id="stickers-data" data-stickers={JSON.stringify(stickers)} style="display: none;"></div>
+
+<script>
+    /* Types */
+    type PlacedSticker = {
+        iid: string;
+        sticker: {
+            id: string;
+            x: number;
+            y: number;
+        }
+    }
+
+    /* Consts & states */
+
+    // Getting stickers data
+    const sdEl = document.getElementById("stickers-data")
+    const stickers: Sticker[] = JSON.parse(sdEl?.dataset.stickers || "[]")
+
+    const overlay = document.getElementById("stickers-overlay")
+    if (!overlay) {
+        throw Error("No overlay found!")
+    }
+
+    let placedStickers: PlacedSticker[] = [];
+
+    const storageKey = "stickers-storage"
+
+    /* Basic functions */
+
+    function createStickerEl(data: PlacedSticker) {
+        const dbSticker = stickers.find(s => s.id === data.sticker.id)
+        if(!dbSticker) return // Sticker not found (?)
+
+        const el = document.createElement('div')
+        el.innerHTML = dbSticker.svg
+        el.classList.add('placed-sticker')
+
+        // Styling!!
+        const es = el.style
+        es.position = 'absolute'
+        es.left = data.sticker.x + "px"
+        es.top = data.sticker.y + "px"
+        es.width = "60px"
+        es.cursor = "grab"
+        es.pointerEvents = "auto"
+        es.userSelect = "none"
+
+        drag(el, data.iid)
+
+        overlay?.appendChild(el)
+    }
+
+    function drag(el: HTMLDivElement, iid: string) {
+        let isDragging = false;
+
+        el.addEventListener('mousedown', e => {
+            isDragging = true;
+            el.style.cursor = "grabbing"
+            el.style.zIndex = "1000"
+        })
+
+        window.addEventListener('mousemove', e => {
+            if(!isDragging) return // Ignore normal movement
+            if(!overlay) return // Require overlay
+
+            const r = overlay.getBoundingClientRect();
+            const x = e.clientX - r.left - (el.offsetWidth / 2);
+            const y = e.clientY - r.top - (el.offsetHeight / 2);
+
+            el.style.left = x + "px"
+            el.style.top = y + "px"
+        })
+
+        window.addEventListener('mouseup', e => {
+            if(!isDragging) return // Ignore normal mouse up
+
+            isDragging = false;
+            el.style.cursor = "grab";
+            el.style.zIndex = "";
+
+            let userX = el.style.left.split("px")[0];
+            let userY = el.style.top.split("px")[0];
+
+            // Protect user from putting stickers out of the screen (only works for the top and left side...)
+            if(parseFloat(userX) < 0) { el.style.left = 0+"px" } 
+            if(parseFloat(userY) < 0) { el.style.top = 0+"px" } 
+
+            const storageIndex = placedStickers.findIndex(ss => ss.iid === iid)
+            if (storageIndex == -1) return // No modify if not found.
+
+            placedStickers[storageIndex].sticker.x = parseFloat(el.style.left);
+            placedStickers[storageIndex].sticker.y = parseFloat(el.style.top);
+            saveStatus();
+        })
+    }
+
+    /* Custom events listeners */
+    document.addEventListener('stickers:add', e => {
+        const id: string = e.detail.id;
+        const newSticker = {
+            iid: Date.now().toString(), // IID (InstanceID) - For searching at the time of deleteing an element.
+            sticker: {
+                id,
+                x: window.scrollX + window.innerWidth/2, // Center
+                y: window.scrollY + window.innerHeight/2 // Center
+            }
+        }
+        placedStickers.push(newSticker);
+        saveStatus();
+        createStickerEl(newSticker);
+    })
+    document.addEventListener('stickers:clear', e => {
+        // TODO: Clear sticker individualy
+    })
+    document.addEventListener('stickers:clear:all', e => {
+        console.log("Clear all")
+
+        overlay.innerHTML = '';
+        placedStickers = [];
+        saveStatus();
+    })
+    
+    /* Storage */
+    function saveStatus() {
+        window.localStorage.setItem(storageKey, JSON.stringify(placedStickers))
+    }
+    function readStatus() {
+        const rawLocalData = localStorage.getItem(storageKey)
+        const localData = JSON.parse(rawLocalData || "[]")
+        placedStickers = localData
+    }
+    
+    /* Misc */
+
+    readStatus();
+</script>

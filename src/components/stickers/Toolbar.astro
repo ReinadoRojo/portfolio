@@ -1,0 +1,72 @@
+---
+
+import {stickers} from "./data"
+
+---
+
+<div id="stickers-toolbar">
+    <!-- Object map -->
+    { stickers.map(sticker => (
+        <button class="sticker-btn" data-id={sticker.id} set:html={sticker.svg} />
+    ))}
+
+    <!-- TODO: Change to trash icon -->
+    <button id="stickers-clear">Trash</button>
+</div>
+
+<style>
+    #stickers-toolbar {
+        position: fixed;
+        bottom: 6rem;
+        left: 0;
+        background: #ffffffaa;
+        padding: 10px 20px;
+        border-radius: 25%;
+        display: flex;
+        gap: 10px;
+        z-index: 1000;
+        box-shadow: 0 4px 15px #00000030;
+        backdrop-filter: blur(5px);
+    }
+
+    .stickers-clear {
+        margin-left: 10px;
+        font-size: 0.8rem; /* TODO: Change this to be size for an icon */
+        cursor: pointer;
+        color: rgb(169, 20, 20);
+    }
+
+    .sticker-btn {
+        font-size: 1.5rem; /* TODO: Save as before, to be changed */
+        border: none;
+        background: none;
+        cursor: pointer;
+        transition: transform 200ms;
+
+        width: 32px;
+        height: 32px;
+
+        &:hover {
+            transform: scale(1.2);
+        }
+    }
+</style>
+
+<script>
+    const trash = document.getElementById("stickers-clear")
+    const stickerButtons = document.querySelectorAll('.sticker-btn')
+
+    trash?.addEventListener('click', e => {
+        document.dispatchEvent(new CustomEvent('stickers:clear:all'))
+    })
+
+    stickerButtons.forEach((btn => {
+        btn.addEventListener('click', e => {
+            console.log("Clicked btn")
+
+            const {id} = btn.dataset
+
+            document.dispatchEvent(new CustomEvent('stickers:add', { detail: { id }}))
+        })
+    }))
+</script>
